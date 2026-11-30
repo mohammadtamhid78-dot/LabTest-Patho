@@ -1,673 +1,494 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PathoCloud Pro - Pathology & DMLT Report Generator</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #0f4c81;
-            --primary-light: #e8f1f8;
-            --accent: #00a896;
-            --bg: #f1f5f9;
-            --text-dark: #1e293b;
-            --text-muted: #64748b;
-            --border: #cbd5e1;
-            --danger: #dc2626;
-            --success: #16a34a;
-        }
+  <nav class="navbar">
+    <h1>
+      <span>&#10084;&#65039;</span>
+      <span id="navLabTitle">Your Custom Lab Name</span>
+      <span class="badge">DMLT Report System</span>
+    </h1>
+    <button id="logoutBtn" class="btn btn-secondary hidden" style="flex:0; padding: 6px 14px; font-size: 0.8rem;" onclick="logout()">Logout</button>
+  </nav>
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Inter', sans-serif;
-        }
-
-        body {
-            background-color: var(--bg);
-            color: var(--text-dark);
-            padding-bottom: 40px;
-        }
-
-        .navbar {
-            background: linear-gradient(135deg, var(--primary), #1e3a8a);
-            color: white;
-            padding: 16px 24px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-
-        .navbar h1 {
-            font-size: 1.25rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .navbar span {
-            background: var(--accent);
-            font-size: 0.75rem;
-            padding: 3px 8px;
-            border-radius: 12px;
-            font-weight: 600;
-        }
-
-        .container {
-            max-width: 1350px;
-            margin: 24px auto;
-            padding: 0 16px;
-            display: grid;
-            grid-template-columns: 1fr 1.1fr;
-            gap: 24px;
-            align-items: start;
-        }
-
-        @media (max-width: 1024px) {
-            .container {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .form-card {
-            background: white;
-            border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-            border: 1px solid #e2e8f0;
-        }
-
-        .section-title {
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: var(--primary);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            border-bottom: 2px solid var(--primary-light);
-            padding-bottom: 8px;
-            margin-bottom: 16px;
-            margin-top: 20px;
-        }
-
-        .section-title:first-child {
-            margin-top: 0;
-        }
-
-        .grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 14px;
-        }
-
-        .grid-3 {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 12px;
-        }
-
-        @media (max-width: 600px) {
-            .grid-2, .grid-3 {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .form-group {
-            margin-bottom: 12px;
-        }
-
-        label {
-            display: block;
-            font-size: 0.82rem;
-            font-weight: 600;
-            color: var(--text-dark);
-            margin-bottom: 5px;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            padding: 10px 12px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 0.9rem;
-            transition: all 0.2s;
-            background: #f8fafc;
-        }
-
-        input:focus, select:focus, textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            background: white;
-            box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.1);
-        }
-
-        .btn-group {
-            display: flex;
-            gap: 12px;
-            margin-top: 24px;
-        }
-
-        .btn {
-            flex: 1;
-            padding: 14px 20px;
-            border: none;
-            border-radius: 8px;
-            font-size: 0.95rem;
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: transform 0.1s, opacity 0.2s;
-        }
-
-        .btn:active {
-            transform: scale(0.98);
-        }
-
-        .btn-primary {
-            background: var(--primary);
-            color: white;
-            box-shadow: 0 4px 10px rgba(15, 76, 129, 0.25);
-        }
-
-        .btn-primary:hover {
-            opacity: 0.95;
-        }
-
-        .btn-reset {
-            background: #e2e8f0;
-            color: var(--text-dark);
-            flex: 0.4;
-        }
-
-        .preview-wrapper {
-            background: #cbd5e1;
-            padding: 20px;
-            border-radius: 12px;
-            overflow-x: auto;
-            display: flex;
-            justify-content: center;
-        }
-
-        #report-paper {
-            background: white;
-            width: 210mm;
-            min-height: 297mm;
-            padding: 15mm 18mm;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .rep-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            border-bottom: 3px solid var(--primary);
-            padding-bottom: 14px;
-            margin-bottom: 18px;
-        }
-
-        .lab-brand h2 {
-            color: var(--primary);
-            font-size: 1.6rem;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-        }
-
-        .lab-brand p {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            margin-top: 3px;
-        }
-
-        .lab-contact {
-            text-align: right;
-            font-size: 0.8rem;
-            color: var(--text-dark);
-        }
-
-        .badge-accredited {
-            display: inline-block;
-            background: var(--primary-light);
-            color: var(--primary);
-            font-weight: 700;
-            font-size: 0.7rem;
-            padding: 3px 8px;
-            border-radius: 4px;
-            margin-top: 6px;
-            border: 1px solid var(--primary);
-        }
-
-        .patient-box {
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            padding: 12px 16px;
-            margin-bottom: 20px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px 24px;
-            font-size: 0.85rem;
-        }
-
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .info-label {
-            color: var(--text-muted);
-            font-weight: 500;
-        }
-
-        .info-val {
-            font-weight: 700;
-            color: var(--text-dark);
-        }
-
-        .rep-main-title {
-            text-align: center;
-            font-size: 1.05rem;
-            font-weight: 700;
-            background: var(--primary);
-            color: white;
-            padding: 6px;
-            border-radius: 4px;
-            margin-bottom: 16px;
-            letter-spacing: 1px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
-            font-size: 0.85rem;
-        }
-
-        th {
-            background: var(--primary-light);
-            color: var(--primary);
-            text-align: left;
-            padding: 9px 10px;
-            font-weight: 700;
-            border-bottom: 2px solid var(--primary);
-        }
-
-        td {
-            padding: 9px 10px;
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        .cat-row td {
-            background: #f1f5f9;
-            font-weight: 700;
-            color: var(--primary);
-            font-size: 0.82rem;
-            text-transform: uppercase;
-        }
-
-        .status-normal {
-            color: var(--success);
-            font-weight: 600;
-        }
-
-        .status-abnormal {
-            color: var(--danger);
-            font-weight: 700;
-            background: #fef2f2;
-            padding: 2px 6px;
-            border-radius: 4px;
-        }
-
-        .val-abnormal {
-            color: var(--danger);
-            font-weight: 700;
-        }
-
-        .remarks-box {
-            border: 1px dashed #94a3b8;
-            padding: 10px 14px;
-            border-radius: 6px;
-            font-size: 0.82rem;
-            margin-bottom: 30px;
-            background: #fffbeb;
-        }
-
-        .rep-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            margin-top: 40px;
-            padding-top: 15px;
-            border-top: 1px solid #cbd5e1;
-        }
-
-        .sig-block {
-            text-align: center;
-            width: 180px;
-        }
-
-        .sig-line {
-            border-top: 1.5px solid var(--text-dark);
-            margin-top: 35px;
-            padding-top: 5px;
-            font-size: 0.8rem;
-            font-weight: 700;
-        }
-
-        .sig-sub {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-        }
-
-        .end-note {
-            text-align: center;
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            margin-top: 16px;
-        }
-    </style>
-</head>
-<body>
-
-    <div class="navbar">
-        <h1>🩺 PathoCloud Pro <span>DMLT Report System</span></h1>
-        <div style="font-size: 0.85rem; opacity: 0.9;">Instant A4 PDF Generator</div>
+  <div id="page-login" class="container" style="max-width: 540px;">
+    <div class="owner-card">
+      <h3>Authorized Lab Portal Details</h3>
+      <div class="owner-grid">
+        <div><strong>Lab Name:</strong> <span id="dispPortalLab">Your Custom Lab Name</span></div>
+        <div><strong>Authorized User:</strong> <span id="dispPortalOwner">Enter Owner Name</span></div>
+        <div><strong>Contact No:</strong> <span id="dispPortalPhone">+91 XXXXX XXXXX</span></div>
+        <div><strong>Reg. / License No:</strong> <span id="dispPortalReg">REG-XXXX-XXXX</span></div>
+      </div>
     </div>
 
-    <div class="container">
-        <div class="form-card">
-            <div class="section-title">1. Lab Branding (Customizable)</div>
-            <div class="grid-2">
-                <div class="form-group">
-                    <label>Pathology Lab Name</label>
-                    <input type="text" id="in_labName" value="APEX DIAGNOSTIC & PATHOLOGY LAB" oninput="updateReport()">
-                </div>
-                <div class="form-group">
-                    <label>Lab Phone / Reg No.</label>
-                    <input type="text" id="in_labPhone" value="+91 98765 43210 | Reg: MH-4421" oninput="updateReport()">
-                </div>
-            </div>
-            <div class="form-group">
-                <label>Lab Address</label>
-                <input type="text" id="in_labAddr" value="Main Road, Near Bus Stand, Malkapur, Dist. Buldhana (MH)" oninput="updateReport()">
-            </div>
-
-            <div class="section-title">2. Patient Information</div>
-            <div class="grid-2">
-                <div class="form-group">
-                    <label>Patient Full Name</label>
-                    <input type="text" id="in_pName" placeholder="e.g. Rajesh Sharma" value="Rajesh Kumar Sharma" oninput="updateReport()">
-                </div>
-                <div class="form-group">
-                    <label>Lab ID / Sample No.</label>
-                    <input type="text" id="in_labId" value="LAB-2026-089" oninput="updateReport()">
-                </div>
-            </div>
-            <div class="grid-3">
-                <div class="form-group">
-                    <label>Age (Years)</label>
-                    <input type="number" id="in_age" value="34" oninput="updateReport()">
-                </div>
-                <div class="form-group">
-                    <label>Gender</label>
-                    <select id="in_gender" onchange="updateReport()">
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Report Date</label>
-                    <input type="date" id="in_date" oninput="updateReport()">
-                </div>
-            </div>
-            <div class="form-group">
-                <label>Referred By (Doctor)</label>
-                <input type="text" id="in_doctor" value="Dr. S. K. Deshmukh (MD Medicine)" oninput="updateReport()">
-            </div>
-
-            <div class="section-title">3. Complete Blood Count (CBC) & Sugar Values</div>
-            <div class="grid-2">
-                <div class="form-group">
-                    <label>Hemoglobin (g/dL) [Normal: 13.0 - 17.0]</label>
-                    <input type="number" step="0.1" id="in_hb" value="14.2" oninput="updateReport()">
-                </div>
-                <div class="form-group">
-                    <label>Total RBC Count (mill/cumm) [4.5 - 5.5]</label>
-                    <input type="number" step="0.01" id="in_rbc" value="4.85" oninput="updateReport()">
-                </div>
-                <div class="form-group">
-                    <label>Total WBC Count (/cumm) [4000 - 11000]</label>
-                    <input type="number" id="in_wbc" value="12400" oninput="updateReport()">
-                </div>
-                <div class="form-group">
-                    <label>Platelet Count (/cumm) [150000 - 450000]</label>
-                    <input type="number" id="in_plt" value="235000" oninput="updateReport()">
-                </div>
-                <div class="form-group">
-                    <label>Fasting Blood Sugar (mg/dL) [70 - 110]</label>
-                    <input type="number" id="in_fbs" value="104" oninput="updateReport()">
-                </div>
-                <div class="form-group">
-                    <label>HbA1c (%) [Normal: 4.0 - 5.6]</label>
-                    <input type="number" step="0.1" id="in_hba1c" value="5.4" oninput="updateReport()">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Pathologist Notes / Remarks</label>
-                <textarea id="in_remarks" rows="2" oninput="updateReport()">Mild leukocytosis (elevated WBC) noted. Correlate clinically.</textarea>
-            </div>
-
-            <div class="btn-group">
-                <button class="btn btn-reset" onclick="resetForm()">Clear Form</button>
-                <button class="btn btn-primary" onclick="downloadPDF()">⬇️ Download PDF Report</button>
-            </div>
+    <div class="form-card">
+      <div class="section-title">Welcome Back – Login to Medical Account</div>
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>First Name</label>
+            <input type="text" id="loginFirstName" placeholder="Enter first name" required />
+          </div>
+          <div class="form-group">
+            <label>Last Name</label>
+            <input type="text" id="loginLastName" placeholder="Enter last name" required />
+          </div>
         </div>
-
-        <div class="preview-wrapper">
-            <div id="report-paper">
-                <div>
-                    <div class="rep-header">
-                        <div class="lab-brand">
-                            <h2 id="out_labName">APEX DIAGNOSTIC & PATHOLOGY LAB</h2>
-                            <p id="out_labAddr">Main Road, Near Bus Stand, Malkapur, Dist. Buldhana (MH)</p>
-                            <span class="badge-accredited">ISO 9001:2015 CERTIFIED LAB</span>
-                        </div>
-                        <div class="lab-contact">
-                            <p><strong>Contact & Reg:</strong></p>
-                            <p id="out_labPhone">+91 98765 43210 | Reg: MH-4421</p>
-                            <p style="margin-top:4px; color:#64748b;">24x7 Automated Lab Service</p>
-                        </div>
-                    </div>
-
-                    <div class="patient-box">
-                        <div class="info-row"><span class="info-label">Patient Name:</span> <span class="info-val" id="out_pName">Rajesh Kumar Sharma</span></div>
-                        <div class="info-row"><span class="info-label">Lab Sample ID:</span> <span class="info-val" id="out_labId">LAB-2026-089</span></div>
-                        <div class="info-row"><span class="info-label">Age / Gender:</span> <span class="info-val" id="out_ageGender">34 Yrs / Male</span></div>
-                        <div class="info-row"><span class="info-label">Report Date:</span> <span class="info-val" id="out_date">29-11-2026</span></div>
-                        <div class="info-row" style="grid-column: span 2;"><span class="info-label">Referred By:</span> <span class="info-val" id="out_doctor">Dr. S. K. Deshmukh (MD Medicine)</span></div>
-                    </div>
-
-                    <div class="rep-main-title">HEMATOLOGY & BIOCHEMISTRY REPORT</div>
-
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Test Investigation</th>
-                                <th>Observed Value</th>
-                                <th>Unit</th>
-                                <th>Biological Ref. Interval</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr class="cat-row"><td colspan="5">Complete Blood Count (CBC)</td></tr>
-                            <tr>
-                                <td><strong>Hemoglobin (Hb)</strong></td>
-                                <td id="out_hb">14.2</td>
-                                <td>g/dL</td>
-                                <td>13.0 - 17.0</td>
-                                <td id="stat_hb"><span class="status-normal">NORMAL</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Total RBC Count</strong></td>
-                                <td id="out_rbc">4.85</td>
-                                <td>mill/cumm</td>
-                                <td>4.50 - 5.50</td>
-                                <td id="stat_rbc"><span class="status-normal">NORMAL</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Total WBC Count</strong></td>
-                                <td id="out_wbc">12400</td>
-                                <td>/cumm</td>
-                                <td>4000 - 11000</td>
-                                <td id="stat_wbc"><span class="status-abnormal">HIGH</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Platelet Count</strong></td>
-                                <td id="out_plt">235000</td>
-                                <td>/cumm</td>
-                                <td>150000 - 450000</td>
-                                <td id="stat_plt"><span class="status-normal">NORMAL</span></td>
-                            </tr>
-
-                            <tr class="cat-row"><td colspan="5">Diabetes Profile (Blood Sugar)</td></tr>
-                            <tr>
-                                <td><strong>Fasting Blood Sugar (FBS)</strong></td>
-                                <td id="out_fbs">104</td>
-                                <td>mg/dL</td>
-                                <td>70 - 110</td>
-                                <td id="stat_fbs"><span class="status-normal">NORMAL</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Glycosylated Hemoglobin (HbA1c)</strong></td>
-                                <td id="out_hba1c">5.4</td>
-                                <td>%</td>
-                                <td>4.0 - 5.6</td>
-                                <td id="stat_hba1c"><span class="status-normal">NORMAL</span></td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    <div class="remarks-box">
-                        <strong>Clinical Remarks / Interpretation:</strong>
-                        <p id="out_remarks" style="margin-top: 4px; color: #334155;">Mild leukocytosis (elevated WBC) noted. Correlate clinically.</p>
-                    </div>
-                </div>
-
-                <div>
-                    <div class="rep-footer">
-                        <div class="sig-block">
-                            <div class="sig-line">Lab Technician (DMLT)</div>
-                            <div class="sig-sub">Checked & Verified</div>
-                        </div>
-                        <div class="sig-block">
-                            <div class="sig-line">Dr. A. V. Kulkarni (MD Path)</div>
-                            <div class="sig-sub">Consultant Pathologist</div>
-                        </div>
-                    </div>
-                    <div class="end-note">*** End of Report | Electronically Generated Valid Medical Document ***</div>
-                </div>
-            </div>
+        <div class="form-group">
+          <label>Email ID</label>
+          <input type="email" id="loginEmail" placeholder="Enter email address" required />
         </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="loginPhone" placeholder="Enter phone number" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password" required />
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-accent">LOG IN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="page-form" class="container hidden">
+    <div class="form-card">
+      <div class="section-title">1. Lab Branding (Customizable)</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Pathology Lab Name</label>
+          <input type="text" id="labName" placeholder="Enter Pathology Lab Name" oninput="syncNavTitle()" />
+        </div>
+        <div class="form-group">
+          <label>Lab Phone / Reg No.</label>
+          <input type="text" id="labPhone" placeholder="Enter Phone & Registration No." />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Lab Address</label>
+        <input type="text" id="labAddress" placeholder="Enter Full Lab Address" />
+      </div>
     </div>
 
-    <script>
-        document.getElementById('in_date').valueAsDate = new Date();
+    <div class="form-card">
+      <div class="section-title">2. Patient Information</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Patient Full Name</label>
+          <input type="text" id="patientName" placeholder="Enter Patient Full Name" />
+        </div>
+        <div class="form-group">
+          <label>Lab ID / Sample No.</label>
+          <input type="text" id="sampleId" placeholder="e.g., LAB-2026-001" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Age (Years)</label>
+          <input type="number" id="patientAge" placeholder="Enter Age" />
+        </div>
+        <div class="form-group">
+          <label>Gender</label>
+          <select id="patientGender">
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Report Date</label>
+          <input type="date" id="reportDate" />
+        </div>
+        <div class="form-group">
+          <label>Referred By (Doctor)</label>
+          <input type="text" id="referredBy" placeholder="Enter Referring Doctor Name" />
+        </div>
+      </div>
+    </div>
 
-        function checkRange(val, min, max, outId, statId) {
-            const num = parseFloat(val);
-            const outEl = document.getElementById(outId);
-            const statEl = document.getElementById(statId);
+    <div class="form-card">
+      <div class="section-title">3. Complete Blood Count (CBC) & Sugar Values</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Hemoglobin (g/dL) [Normal: 13.0 - 17.0]</label>
+          <input type="number" step="0.1" id="valHb" placeholder="Enter Hb value" />
+        </div>
+        <div class="form-group">
+          <label>Total RBC Count (mill/cumm) [4.5 - 5.5]</label>
+          <input type="number" step="0.01" id="valRbc" placeholder="Enter RBC count" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Total WBC Count (/cumm) [4000 - 11000]</label>
+          <input type="number" id="valWbc" placeholder="Enter WBC count" />
+        </div>
+        <div class="form-group">
+          <label>Platelet Count (/cumm) [150000 - 450000]</label>
+          <input type="number" id="valPlt" placeholder="Enter Platelet count" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Fasting Blood Sugar (mg/dL) [70 - 110]</label>
+          <input type="number" step="0.1" id="valFbs" placeholder="Enter FBS value" />
+        </div>
+        <div class="form-group">
+          <label>HbA1c (%) [Normal: 4.0 - 5.6]</label>
+          <input type="number" step="0.1" id="valHba1c" placeholder="Enter HbA1c %" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Pathologist Notes / Remarks</label>
+        <textarea id="remarks" rows="2" placeholder="Enter clinical remarks or leave blank"></textarea>
+      </div>
+    </div>
 
-            outEl.textContent = val || '-';
+    <div class="form-card">
+      <div class="section-title">4. Signatories (Optional)</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Lab Technician Name (DMLT)</label>
+          <input type="text" id="techName" placeholder="Enter Lab Technician Name" />
+        </div>
+        <div class="form-group">
+          <label>Consultant Pathologist Name</label>
+          <input type="text" id="pathologistName" placeholder="Pathologist Name" />
+        </div>
+      </div>
 
-            if (isNaN(num)) {
-                statEl.innerHTML = '-';
-                outEl.className = '';
-                return;
-            }
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" onclick="clearForm()">Clear Form</button>
+        <button type="button" class="btn btn-primary" onclick="downloadPDF()">Download PDF Report</button>
+      </div>
+    </div>
+  </div>
+  <nav class="navbar">
+    <h1>
+      <span>&#10084;&#65039;</span>
+      <span id="navLabTitle">Your Custom Lab Name</span>
+      <span class="badge">DMLT Report System</span>
+    </h1>
+    <button id="logoutBtn" class="btn btn-secondary hidden" style="flex:0; padding: 6px 14px; font-size: 0.8rem;" onclick="logout()">Logout</button>
+  </nav>
 
-            if (num < min) {
-                outEl.className = 'val-abnormal';
-                statEl.innerHTML = '<span class="status-abnormal">LOW</span>';
-            } else if (num > max) {
-                outEl.className = 'val-abnormal';
-                statEl.innerHTML = '<span class="status-abnormal">HIGH</span>';
-            } else {
-                outEl.className = '';
-                statEl.innerHTML = '<span class="status-normal">NORMAL</span>';
-            }
+  <div id="page-login" class="container" style="max-width: 540px;">
+    <div class="owner-card">
+      <h3>Authorized Lab Portal Details</h3>
+      <div class="owner-grid">
+        <div><strong>Lab Name:</strong> <span id="dispPortalLab">Your Custom Lab Name</span></div>
+        <div><strong>Authorized User:</strong> <span id="dispPortalOwner">Enter Owner Name</span></div>
+        <div><strong>Contact No:</strong> <span id="dispPortalPhone">+91 XXXXX XXXXX</span></div>
+        <div><strong>Reg. / License No:</strong> <span id="dispPortalReg">REG-XXXX-XXXX</span></div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="section-title">Welcome Back – Login to Medical Account</div>
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>First Name</label>
+            <input type="text" id="loginFirstName" placeholder="Enter first name" required />
+          </div>
+          <div class="form-group">
+            <label>Last Name</label>
+            <input type="text" id="loginLastName" placeholder="Enter last name" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Email ID</label>
+          <input type="email" id="loginEmail" placeholder="Enter email address" required />
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="loginPhone" placeholder="Enter phone number" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password" required />
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-accent">LOG IN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="page-form" class="container hidden">
+    <div class="form-card">
+      <div class="section-title">1. Lab Branding (Customizable)</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Pathology Lab Name</label>
+          <input type="text" id="labName" placeholder="Enter Pathology Lab Name" oninput="syncNavTitle()" />
+        </div>
+        <div class="form-group">
+          <label>Lab Phone / Reg No.</label>
+          <input type="text" id="labPhone" placeholder="Enter Phone & Registration No." />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Lab Address</label>
+        <input type="text" id="labAddress" placeholder="Enter Full Lab Address" />
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="section-title">2. Patient Information</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Patient Full Name</label>
+          <input type="text" id="patientName" placeholder="Enter Patient Full Name" />
+        </div>
+        <div class="form-group">
+          <label>Lab ID / Sample No.</label>
+          <input type="text" id="sampleId" placeholder="e.g., LAB-2026-001" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Age (Years)</label>
+          <input type="number" id="patientAge" placeholder="Enter Age" />
+        </div>
+        <div class="form-group">
+          <label>Gender</label>
+          <select id="patientGender">
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Report Date</label>
+          <input type="date" id="reportDate" />
+        </div>
+        <div class="form-group">
+          <label>Referred By (Doctor)</label>
+          <input type="text" id="referredBy" placeholder="Enter Referring Doctor Name" />
+        </div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="section-title">3. Complete Blood Count (CBC) & Sugar Values</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Hemoglobin (g/dL) [Normal: 13.0 - 17.0]</label>
+          <input type="number" step="0.1" id="valHb" placeholder="Enter Hb value" />
+        </div>
+        <div class="form-group">
+          <label>Total RBC Count (mill/cumm) [4.5 - 5.5]</label>
+          <input type="number" step="0.01" id="valRbc" placeholder="Enter RBC count" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Total WBC Count (/cumm) [4000 - 11000]</label>
+          <input type="number" id="valWbc" placeholder="Enter WBC count" />
+        </div>
+        <div class="form-group">
+          <label>Platelet Count (/cumm) [150000 - 450000]</label>
+          <input type="number" id="valPlt" placeholder="Enter Platelet count" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Fasting Blood Sugar (mg/dL) [70 - 110]</label>
+          <input type="number" step="0.1" id="valFbs" placeholder="Enter FBS value" />
+        </div>
+        <div class="form-group">
+          <label>HbA1c (%) [Normal: 4.0 - 5.6]</label>
+          <input type="number" step="0.1" id="valHba1c" placeholder="Enter HbA1c %" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Pathologist Notes / Remarks</label>
+        <textarea id="remarks" rows="2" placeholder="Enter clinical remarks or leave blank"></textarea>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="section-title">4. Signatories (Optional)</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Lab Technician Name (DMLT)</label>
+          <input type="text" id="techName" placeholder="Enter Lab Technician Name" />
+        </div>
+        <div class="form-group">
+          <label>Consultant Pathologist Name</label>
+          <input type="text" id="pathologistName" placeholder="Pathologist Name" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" onclick="clearForm()">Clear Form</button>
+        <button type="button" class="btn btn-primary" onclick="downloadPDF()">Download PDF Report</button>
+      </div>
+    </div>
+  </div>
+  <div id="pdf-render-staging" style="position:fixed; left:-9999px; top:0; width:210mm; background:white;">
+    <div id="report-preview" style="width:210mm; min-height:296mm; padding:14mm 16mm; background:white; color:#0f172a; display:flex; flex-direction:column; justify-content:space-between;">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #0f4c81; padding-bottom:12px; margin-bottom:16px;">
+          <div>
+            <h2 id="out_labName" style="font-size:1.45rem; color:#0f4c81; font-weight:800; text-transform:uppercase; margin:0;">-</h2>
+            <p id="out_labAddress" style="font-size:0.8rem; color:#64748b; margin-top:3px;"></p>
+          </div>
+          <div style="text-align:right; font-size:0.78rem;">
+            <p id="out_labContact" style="font-weight:600; margin:0;"></p>
+          </div>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:12px 16px; margin-bottom:20px; display:grid; grid-template-columns:1fr 1fr; gap:8px 24px; font-size:0.85rem;">
+          <div><strong>Patient Name:</strong> <span id="out_pName">-</span></div>
+          <div><strong>Lab Sample ID:</strong> <span id="out_labId">-</span></div>
+          <div><strong>Age / Gender:</strong> <span id="out_age">-</span> / <span id="out_gender">-</span></div>
+          <div><strong>Report Date:</strong> <span id="out_date">-</span></div>
+          <div style="grid-column:span 2;"><strong>Referred By:</strong> <span id="out_refBy">-</span></div>
+        </div>
+
+        <div style="text-align:center; font-size:1.05rem; font-weight:700; background:#e8f1f8; color:#0f4c81; padding:6px; border-radius:4px; margin-bottom:14px;">HEMATOLOGY & BIOCHEMISTRY REPORT</div>
+
+        <table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:0.85rem;">
+          <thead>
+            <tr style="background:#0f4c81; color:white;">
+              <th style="padding:9px 10px; text-align:left;">Test Investigation</th>
+              <th style="padding:9px 10px; text-align:left;">Observed Value</th>
+              <th style="padding:9px 10px; text-align:left;">Unit</th>
+              <th style="padding:9px 10px; text-align:left;">Biological Ref. Interval</th>
+              <th style="padding:9px 10px; text-align:left;">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="background:#f1f5f9; font-weight:700; color:#0f4c81;"><td colspan="5" style="padding:9px 10px;">Complete Blood Count (CBC)</td></tr>
+            <tr><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">Hemoglobin (Hb)</td><td id="out_hb" style="padding:9px 10px; border-bottom:1px solid #e2e8f0; font-weight:700;">-</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">g/dL</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">13.0 - 17.0</td><td id="st_hb" style="padding:9px 10px; border-bottom:1px solid #e2e8f0;"></td></tr>
+            <tr><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">Total RBC Count</td><td id="out_rbc" style="padding:9px 10px; border-bottom:1px solid #e2e8f0; font-weight:700;">-</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">mill/cumm</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">4.50 - 5.50</td><td id="st_rbc" style="padding:9px 10px; border-bottom:1px solid #e2e8f0;"></td></tr>
+            <tr><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">Total WBC Count</td><td id="out_wbc" style="padding:9px 10px; border-bottom:1px solid #e2e8f0; font-weight:700;">-</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">/cumm</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">4000 - 11000</td><td id="st_wbc" style="padding:9px 10px; border-bottom:1px solid #e2e8f0;"></td></tr>
+            <tr><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">Platelet Count</td><td id="out_plt" style="padding:9px 10px; border-bottom:1px solid #e2e8f0; font-weight:700;">-</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">/cumm</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">150000 - 450000</td><td id="st_plt" style="padding:9px 10px; border-bottom:1px solid #e2e8f0;"></td></tr>
+            <tr style="background:#f1f5f9; font-weight:700; color:#0f4c81;"><td colspan="5" style="padding:9px 10px;">Diabetes Profile</td></tr>
+            <tr><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">Fasting Blood Sugar (FBS)</td><td id="out_fbs" style="padding:9px 10px; border-bottom:1px solid #e2e8f0; font-weight:700;">-</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">mg/dL</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">70 - 110</td><td id="st_fbs" style="padding:9px 10px; border-bottom:1px solid #e2e8f0;"></td></tr>
+            <tr><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">Glycosylated Hemoglobin (HbA1c)</td><td id="out_hba1c" style="padding:9px 10px; border-bottom:1px solid #e2e8f0; font-weight:700;">-</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">%</td><td style="padding:9px 10px; border-bottom:1px solid #e2e8f0;">4.0 - 5.6</td><td id="st_hba1c" style="padding:9px 10px; border-bottom:1px solid #e2e8f0;"></td></tr>
+          </tbody>
+        </table>
+
+        <div style="border:1px dashed #94a3b8; padding:10px 14px; border-radius:6px; font-size:0.82rem; margin-bottom:30px; background:#fafafa;">
+          <strong>Clinical Remarks / Interpretation:</strong><br />
+          <span id="out_remarks">None</span>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; padding-top:24px; border-top:1px solid #cbd5e1;">
+          <div style="text-align:center; width:180px;">
+            <div style="border-top:1px solid #1e293b; margin-top:32px; padding-top:4px; font-size:0.78rem; font-weight:700;" id="out_techName">-</div>
+            <div style="font-size:0.7rem; color:#64748b;">Lab Technician</div>
+          </div>
+          <div style="text-align:center; width:180px;">
+            <div style="border-top:1px solid #1e293b; margin-top:32px; padding-top:4px; font-size:0.78rem; font-weight:700;" id="out_pathologistName">-</div>
+            <div style="font-size:0.7rem; color:#64748b;">Consultant Pathologist</div>
+          </div>
+        </div>
+        <div style="text-align:center; font-size:0.72rem; color:#64748b; margin-top:14px;">*** End of Report | Electronically Generated Medical Document ***</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function syncNavTitle() {
+      const val = document.getElementById('labName').value;
+      document.getElementById('navLabTitle').innerText = val || 'Your Custom Lab Name';
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      const fName = document.getElementById('loginFirstName').value;
+      const lName = document.getElementById('loginLastName').value;
+      const phone = document.getElementById('loginPhone').value;
+      
+      document.getElementById('dispPortalOwner').innerText = `${fName} ${lName}`;
+      document.getElementById('dispPortalPhone').innerText = phone;
+      
+      document.getElementById('page-login').classList.add('hidden');
+      document.getElementById('page-form').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+    }
+
+    function logout() {
+      document.getElementById('page-form').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+      document.getElementById('page-login').classList.remove('hidden');
+      clearForm();
+    }
+
+    function clearForm() {
+      document.querySelectorAll('input, select, textarea').forEach(el => {
+        if(el.id !== 'loginFirstName' && el.id !== 'loginLastName' && el.id !== 'loginEmail' && el.id !== 'loginPhone' && el.id !== 'loginPassword') {
+          el.value = '';
         }
+      });
+      syncNavTitle();
+    }
 
-        function updateReport() {
-            document.getElementById('out_labName').textContent = document.getElementById('in_labName').value || 'PATHOLOGY LAB';
-            document.getElementById('out_labPhone').textContent = document.getElementById('in_labPhone').value;
-            document.getElementById('out_labAddr').textContent = document.getElementById('in_labAddr').value;
+    function evaluateStatus(val, min, max, elId) {
+      const el = document.getElementById(elId);
+      if (isNaN(val) || val === '') { el.innerText = '-'; el.style.color = 'inherit'; return; }
+      if (val < min) { el.innerText = 'LOW'; el.style.color = '#dc2626'; }
+      else if (val > max) { el.innerText = 'HIGH'; el.style.color = '#dc2626'; }
+      else { el.innerText = 'NORMAL'; el.style.color = '#16a34a'; }
+    }
 
-            document.getElementById('out_pName').textContent = document.getElementById('in_pName').value || 'N/A';
-            document.getElementById('out_labId').textContent = document.getElementById('in_labId').value || 'N/A';
-            const age = document.getElementById('in_age').value || '-';
-            const gender = document.getElementById('in_gender').value;
-            document.getElementById('out_ageGender').textContent = `${age} Yrs / ${gender}`;
-            
-            const rawDate = document.getElementById('in_date').value;
-            if(rawDate) {
-                const parts = rawDate.split('-');
-                document.getElementById('out_date').textContent = `${parts[2]}-${parts[1]}-${parts[0]}`;
-            }
+    function downloadPDF() {
+      document.getElementById('out_labName').innerText = document.getElementById('labName').value || 'MY LAB';
+      document.getElementById('out_labAddress').innerText = document.getElementById('labAddress').value || '';
+      document.getElementById('out_labContact').innerText = document.getElementById('labPhone').value || '';
+      document.getElementById('out_techName').innerText = document.getElementById('techName').value || 'Lab Technician';
+      document.getElementById('out_pathologistName').innerText = document.getElementById('pathologistName').value || 'Pathologist';
 
-            document.getElementById('out_doctor').textContent = document.getElementById('in_doctor').value || 'Self';
-            document.getElementById('out_remarks').textContent = document.getElementById('in_remarks').value || 'No specific remarks.';
+      document.getElementById('out_pName').innerText = document.getElementById('patientName').value || '-';
+      document.getElementById('out_labId').innerText = document.getElementById('sampleId').value || '-';
+      document.getElementById('out_age').innerText = document.getElementById('patientAge').value ? `${document.getElementById('patientAge').value} Yrs` : '-';
+      document.getElementById('out_gender').innerText = document.getElementById('patientGender').value || '-';
+      document.getElementById('out_date').innerText = document.getElementById('patientDate')?.value || '-';
+      document.getElementById('out_refBy').innerText = document.getElementById('referredBy').value || '-';
+      document.getElementById('out_remarks').innerText = document.getElementById('remarks').value || 'None';
 
-            checkRange(document.getElementById('in_hb').value, 13.0, 17.0, 'out_hb', 'stat_hb');
-            checkRange(document.getElementById('in_rbc').value, 4.5, 5.5, 'out_rbc', 'stat_rbc');
-            checkRange(document.getElementById('in_wbc').value, 4000, 11000, 'out_wbc', 'stat_wbc');
-            checkRange(document.getElementById('in_plt').value, 150000, 450000, 'out_plt', 'stat_plt');
-            checkRange(document.getElementById('in_fbs').value, 70, 110, 'out_fbs', 'stat_fbs');
-            checkRange(document.getElementById('in_hba1c').value, 4.0, 5.6, 'out_hba1c', 'stat_hba1c');
-        }
+      const hb = document.getElementById('valHb').value;
+      const rbc = document.getElementById('valRbc').value;
+      const wbc = document.getElementById('valWbc').value;
+      const plt = document.getElementById('valPlt').value;
+      const fbs = document.getElementById('valFbs').value;
+      const hba1c = document.getElementById('valHba1c').value;
 
-        function resetForm() {
-            const inputs = document.querySelectorAll('.form-card input[type="text"], .form-card input[type="number"], .form-card textarea');
-            inputs.forEach(input => {
-                if(!input.id.startsWith('in_lab')) {
-                    input.value = '';
-                }
-            });
-            updateReport();
-        }
+      document.getElementById('out_hb').innerText = hb || '-';
+      document.getElementById('out_rbc').innerText = rbc || '-';
+      document.getElementById('out_wbc').innerText = wbc || '-';
+      document.getElementById('out_plt').innerText = plt || '-';
+      document.getElementById('out_fbs').innerText = fbs || '-';
+      document.getElementById('out_hba1c').innerText = hba1c || '-';
 
-        function downloadPDF() {
-            const element = document.getElementById('report-paper');
-            const patientName = document.getElementById('in_pName').value.trim().replace(/\s+/g, '_') || 'Patient_Report';
-            
-            const opt = {
-                margin:       0,
-                filename:     `${patientName}_Blood_Report.pdf`,
-                image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2, useCORS: true },
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            };
+      evaluateStatus(parseFloat(hb), 13.0, 17.0, 'st_hb');
+      evaluateStatus(parseFloat(rbc), 4.5, 5.5, 'st_rbc');
+      evaluateStatus(parseFloat(wbc), 4000, 11000, 'st_wbc');
+      evaluateStatus(parseFloat(plt), 150000, 450000, 'st_plt');
+      evaluateStatus(parseFloat(fbs), 70, 110, 'st_fbs');
+      evaluateStatus(parseFloat(hba1c), 4.0, 5.6, 'st_hba1c');
 
-            html2pdf().set(opt).from(element).save();
-        }
-
-        updateReport();
-    </script>
+      const element = document.getElementById('report-preview');
+      const pName = document.getElementById('patientName').value.trim().replace(/\s+/g, '_') || 'Patient';
+      html2pdf().set({
+        margin: 0,
+        filename: `${pName}_Report.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(element).save();
+    }
+  </script>
 </body>
 </html>
